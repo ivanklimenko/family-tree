@@ -1,0 +1,23 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>Семейный архив</title>
+<style>body{display:grid;place-items:center;min-height:95vh;text-align:center;background:#f2f4ef;color:#173c37;font:17px/1.5 system-ui}main{max-width:27em;padding:1.6em}h1{font:normal clamp(32px,6vw,48px) Georgia,serif}p{color:#506a63}svg{color:#975831}</style>
+<main><svg width="64" height="64" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 40V15M22 32Q8 32 8 19Q22 19 22 32M14 40h16M22 20Q13 11 22 3Q31 11 22 20ZM22 32Q36 32 36 19Q22 19 22 32"/></svg><h1>Семейный архив</h1><p id="status" role="status">Откройте полную ссылку из семейного сообщения. В ней должна быть часть после знака #.</p><noscript>Включите JavaScript в браузере.</noscript></main>
+<script>
+const statusText=document.querySelector('#status')
+const decode=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
+async function openTree(){
+ const code=location.hash.slice(1)
+ if(!code)return
+ if(!/^[A-Za-z0-9_-]{43}$/.test(code)){statusText.textContent='Ссылка неполная. Скопируйте её целиком.';return}
+ statusText.textContent='Открываем семейное дерево…'
+ try{
+ const key=await crypto.subtle.importKey('raw',decode(code),'AES-GCM',false,['decrypt'])
+ const response=await fetch('./archive.bin',{cache:'no-store',referrerPolicy:'no-referrer'})
+ if(!response.ok)throw Error()
+ const bytes=await response.arrayBuffer()
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))
+ document.open();document.write(new TextDecoder().decode(plain));document.close()
+ }catch{statusText.textContent='Не удалось открыть архив. Проверьте соединение и полную ссылку, затем обновите страницу.'}
+}
+window.addEventListener('hashchange',openTree)
+openTree()
+</script></html>
